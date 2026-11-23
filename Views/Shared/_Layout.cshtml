@@ -1,0 +1,74 @@
+@{
+    // marks the current menu item
+    string Active(string controller) =>
+        string.Equals((string?)ViewContext.RouteData.Values["controller"], controller, StringComparison.OrdinalIgnoreCase)
+            ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - HAMS</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container nav">
+            <a class="brand" asp-controller="Home" asp-action="Index">HAMS</a>
+
+            <nav class="links" aria-label="Main">
+                @if (User.IsInRole(Roles.Doctor))
+                {
+                    <a href="/Schedule" class="@Active("Schedule")">My Schedule</a>
+                    <a href="/DoctorAppointments" class="@Active("DoctorAppointments")">Appointments</a>
+                }
+                else if (User.IsInRole(Roles.Admin))
+                {
+                    <a href="/Admin/Doctors">Manage Doctors</a>
+                    <a href="/Admin/Appointments">Appointment Records</a>
+                    <a href="/Admin/Specializations">Specializations</a>
+                    <a href="/Reports" class="@Active("Reports")">Reports</a>
+                }
+                else
+                {
+                    <a asp-controller="Doctors" asp-action="Index" class="@Active("Doctors")">Find Doctors</a>
+                    <a asp-controller="Booking" asp-action="Quick" class="@Active("Booking")">Quick Booking</a>
+                    @if (User.IsInRole(Roles.Patient))
+                    {
+                        <a href="/Appointments" class="@Active("Appointments")">My Appointments</a>
+                    }
+                }
+            </nav>
+
+            <div class="account">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <span class="who">@User.Identity.Name</span>
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="inline">
+                        <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login" class="@Active("Account")">Login</a>
+                    <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm">Register</a>
+                }
+            </div>
+        </div>
+    </header>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <span>&copy; @DateTime.Now.Year Health Appointment Management System</span>
+            <span>Final Year Project</span>
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

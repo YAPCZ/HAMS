@@ -3,6 +3,12 @@
     string Active(string controller) =>
         string.Equals((string?)ViewContext.RouteData.Values["controller"], controller, StringComparison.OrdinalIgnoreCase)
             ? "active" : "";
+
+    // marks Login / Register (both are in the Account controller)
+    string ActiveAction(string action) =>
+        Active("Account") == "active" &&
+        string.Equals((string?)ViewContext.RouteData.Values["action"], action, StringComparison.OrdinalIgnoreCase)
+            ? "active" : "";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -38,6 +44,11 @@
                     {
                         <a href="/Appointments" class="@Active("Appointments")">My Appointments</a>
                     }
+                    else
+                    {
+                        <a asp-controller="Account" asp-action="Login" class="@ActiveAction("Login")">Login</a>
+                        <a asp-controller="Account" asp-action="Register" class="@ActiveAction("Register")">Register</a>
+                    }
                 }
             </nav>
 
@@ -49,16 +60,17 @@
                         <button type="submit" class="btn btn-outline btn-sm">Logout</button>
                     </form>
                 }
-                else
-                {
-                    <a asp-controller="Account" asp-action="Login" class="@Active("Account")">Login</a>
-                    <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-sm">Register</a>
-                }
             </div>
         </div>
     </header>
 
     <main>
+        @if (TempData["Success"] is string success)
+        {
+            <div class="container flash-wrap">
+                <div class="alert alert-success" role="status">@success</div>
+            </div>
+        }
         @RenderBody()
     </main>
 

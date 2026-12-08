@@ -1,0 +1,38 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+}
+
+@* Screen design 4.2.1.1 - Login *@
+<section class="auth-page">
+    <div class="card auth-card">
+        <h1>Login</h1>
+        <p class="muted small">Patients, doctors and administrators sign in here.</p>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+
+        <form asp-action="Login" method="post" class="form" novalidate data-validate>
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" autocomplete="email" placeholder="aina@gmail.com" autofocus />
+                <span asp-validation-for="Email" class="field-message"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field-message"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Login</button>
+        </form>
+
+        <a asp-action="ForgotPassword" class="auth-link">Forgot password?</a>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/form-validation.js" asp-append-version="true"></script>
+}

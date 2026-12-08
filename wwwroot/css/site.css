@@ -155,11 +155,41 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .site-footer { background: var(--white); border-top: 1px solid var(--line); padding: 1.25rem 0; color: var(--muted); font-size: .9rem; }
 .site-footer .container { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 
+/* ---------- alerts ---------- */
+.alert { border-radius: 10px; padding: .8rem 1rem; margin-bottom: 1.1rem; border: 1px solid; font-size: .95rem; }
+.alert ul { margin: 0; padding-left: 1.1rem; }
+.alert-error { background: #fdf0ef; border-color: #f1c4c0; color: #8f1d14; }
+.alert-success { background: var(--teal-soft); border-color: #b6dcd7; color: var(--teal-dark); }
+.validation-summary-valid { display: none; }
+.flash-wrap { padding-top: 1.25rem; }
+.flash-wrap .alert { margin: 0; }
+
+/* ---------- forms ---------- */
+.form { display: flex; flex-direction: column; gap: 1.1rem; }
+.form .field { min-width: 0; }
+.form .field label { font-size: .95rem; font-weight: 700; }
+.field input.input-validation-error { border-color: #b42318; background: #fffafa; }
+.field-message:empty, .field-validation-valid { display: none; }
+.field-validation-error { color: #b42318; font-size: .87rem; font-weight: 500; }
+.btn-block { width: 100%; padding-block: .8rem; margin-top: .1rem; }
+.btn:disabled { opacity: .7; cursor: progress; }
+.button-row { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
+
+/* ---------- login / register (screen design 4.2.1.1) ---------- */
+.auth-page { padding: 2.75rem 1.25rem 4rem; }
+.auth-card { width: 100%; max-width: 470px; margin-inline: auto; padding: 1.6rem 1.5rem 1.75rem; box-shadow: none; }
+.auth-card h1 { font-size: 1.55rem; font-weight: 800; margin-bottom: .6rem; }
+.auth-card h1 + .muted { margin-bottom: 1.1rem; }
+.auth-card h1:has(+ .alert), .auth-card h1:has(+ .form) { margin-bottom: 1.1rem; }
+.auth-link { display: inline-block; margin-top: 1rem; font-size: .95rem; }
+
 @media (max-width: 640px) {
     .nav { gap: .5rem 1rem; padding-block: .5rem; }
     .links { order: 3; width: 100%; flex: 1 1 100%; gap: 1rem; }
     .account { margin-left: auto; }
     .hero { padding: 2.5rem 0 2rem; }
     .search-btn { width: 100%; }
+    .auth-page { padding: 1.5rem 1rem 2.5rem; }
+    .auth-card { padding: 1.4rem 1.15rem 1.5rem; }
     .field { min-width: 100%; }
 }

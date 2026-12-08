@@ -9,6 +9,7 @@
     <UserSecretsId>hams-fyp-2026</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
-  <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
   </ItemGroup>
 </Project>

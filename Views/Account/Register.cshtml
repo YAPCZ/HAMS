@@ -1,0 +1,45 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create patient account";
+}
+
+@* Screen design 4.2.1.1 - Registration *@
+<section class="auth-page">
+    <div class="card auth-card">
+        <h1>Create patient account</h1>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+
+        <form asp-action="Register" method="post" class="form" novalidate data-validate>
+            <div class="field">
+                <label asp-for="FullName"></label>
+                <input asp-for="FullName" autocomplete="name" placeholder="Aina Rahman" autofocus />
+                <span asp-validation-for="FullName" class="field-message"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" autocomplete="email" placeholder="aina@gmail.com" />
+                <span asp-validation-for="Email" class="field-message"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Phone"></label>
+                <input asp-for="Phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="0123456789" />
+                <span asp-validation-for="Phone" class="field-message"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" autocomplete="new-password" />
+                <span asp-validation-for="Password" class="field-message"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Register</button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/form-validation.js" asp-append-version="true"></script>
+}

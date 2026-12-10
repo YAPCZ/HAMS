@@ -88,6 +88,67 @@ public class AccountController : Controller
         return RedirectAfterLogin(user.Role, model.ReturnUrl);
     }
 
+        // ---------------------------------------------------------------- ADMINLOGIN
+
+    [HttpGet]
+    public IActionResult AdminLogin(string? returnUrl = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectAfterLogin(GetCurrentRole(), returnUrl);
+        }
+
+        ViewData["Title"] = "Admin Login";
+        return View(new LoginViewModel { ReturnUrl = returnUrl });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AdminLogin(LoginViewModel model)
+    {
+        ViewData["Title"] = "Admin Login";
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var email = NormalizeEmail(model.Email);
+
+        User? user;
+        try
+        {
+            user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email.ToLower() == email && u.Role == Roles.Admin);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Login failed because the database could not be reached.");
+            ModelState.AddModelError(string.Empty,
+                "We could not sign you in right now because the system is not connected to the database. Please try again later.");
+            return View(model);
+        }
+
+        // Same message for "no such email" and "wrong password", so the page does not reveal which emails are registered.
+        if (user is null || !PasswordMatches(model.Password, user.PasswordHash))
+        {
+            ModelState.AddModelError(string.Empty, "The email or password is incorrect. Please check them and try again.");
+            return View(model);
+        }
+
+        if (!string.Equals(user.AccountStatus, ActiveStatus, StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(string.Empty,
+                "This account has been deactivated. Please contact the clinic administrator.");
+            return View(model);
+        }
+
+        await SignInUserAsync(user);
+        _logger.LogInformation("User {UserId} ({Role}) signed in.", user.UserId, user.Role);
+
+        TempData["Success"] = $"Welcome back, {user.FullName}.";
+        return RedirectAfterLogin(user.Role, model.ReturnUrl);
+    }
+
     // ---------------------------------------------------------------- REGISTER (patients only)
 
     [HttpGet]

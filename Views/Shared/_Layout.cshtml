@@ -71,6 +71,12 @@
                 <div class="alert alert-success" role="status">@success</div>
             </div>
         }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="container flash-wrap">
+                <div class="alert alert-error" role="alert">@error</div>
+            </div>
+        }
         @RenderBody()
     </main>
 
@@ -82,5 +88,11 @@
     </footer>
 
     @await RenderSectionAsync("Scripts", required: false)
+    <script>
+    setTimeout(() => {
+        const f = document.querySelector('.flash-wrap');
+        if (f) { f.style.transition = 'opacity .3s'; f.style.opacity = 0; setTimeout(() => f.remove(), 400); }
+    }, 4000);
+    </script>
 </body>
 </html>

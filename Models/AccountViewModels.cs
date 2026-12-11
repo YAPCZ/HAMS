@@ -48,3 +48,31 @@ public class RegisterViewModel
     [Display(Name = "Password")]
     public string Password { get; set; } = string.Empty;
 }
+
+public class ForgotPasswordViewModel
+{
+    [Required(ErrorMessage = "Please enter your email address.")]
+    [EmailAddress(ErrorMessage = "Please enter a valid email address, e.g. aina@gmail.com.")]
+    [Display(Name = "Email")]
+    public string Email { get; set; } = string.Empty;
+}
+
+public class ResetPasswordViewModel 
+{
+    [Required(ErrorMessage = "Please enter your password.")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters long.")]
+    [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$",
+        ErrorMessage = "Password must contain at least one letter and one number.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Password")]
+    public string Password { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Please confirm your password.")]
+    [DataType(DataType.Password)]
+    [Display(Name = "Confirm password")]
+    [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+    public string ConfirmPassword { get; set; } = string.Empty;
+
+    [Required]
+    public string Token { get; set; } = string.Empty;
+}

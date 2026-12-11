@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using System.Security.Claims;
 using HAMS.Data;
 using HAMS.Models;
@@ -10,8 +11,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HAMS.Controllers;
 
-// User Management module: login (FR-01, FR-10, FR-15), patient registration (FR-01) and logout.
-// Passwords are stored as BCrypt hashes in users.password_hash (same format as the demo data).
 public class AccountController : Controller
 {
     private const string ActiveStatus = "Active";
@@ -19,12 +18,14 @@ public class AccountController : Controller
     private readonly AppDbContext _db;
     private readonly IdGenerator _ids;
     private readonly ILogger<AccountController> _logger;
+    private readonly EmailSender _mailService;
 
-    public AccountController(AppDbContext db, IdGenerator ids, ILogger<AccountController> logger)
+    public AccountController(AppDbContext db, IdGenerator ids, ILogger<AccountController> logger, EmailSender mailService)
     {
         _db = db;
         _ids = ids;
         _logger = logger;
+        _mailService = mailService;
     }
 
     // ---------------------------------------------------------------- LOGIN
@@ -67,10 +68,15 @@ public class AccountController : Controller
             return View(model);
         }
 
-        // Same message for "no such email" and "wrong password", so the page does not reveal which emails are registered.
         if (user is null || !PasswordMatches(model.Password, user.PasswordHash))
         {
             ModelState.AddModelError(string.Empty, "The email or password is incorrect. Please check them and try again.");
+            return View(model);
+        }
+
+        if (!user.email_verified)
+        {
+            ModelState.AddModelError(string.Empty, "Your email has not been verified. Please check your inbox for the verification email.");
             return View(model);
         }
 
@@ -88,7 +94,7 @@ public class AccountController : Controller
         return RedirectAfterLogin(user.Role, model.ReturnUrl);
     }
 
-        // ---------------------------------------------------------------- ADMINLOGIN
+    // ---------------------------------------------------------------- ADMIN LOGIN
 
     [HttpGet]
     public IActionResult AdminLogin(string? returnUrl = null)
@@ -149,6 +155,50 @@ public class AccountController : Controller
         return RedirectAfterLogin(user.Role, model.ReturnUrl);
     }
 
+    // ---------------------------------------------------------------- ADMIN FORGOT PASSWORD
+
+    [HttpGet]
+    public IActionResult AdminForgotPassword()
+    {
+        SetAdminForgotPasswordViewData();
+        return View("ForgotPassword", new ForgotPasswordViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult AdminForgotPassword(ForgotPasswordViewModel model)
+    {
+        SetAdminForgotPasswordViewData();
+        if (!ModelState.IsValid)
+        {
+            return View("ForgotPassword", model);
+        }
+
+        var email = NormalizeEmail(model.Email);
+        var user = _db.Users.FirstOrDefault(u => u.Email == email && u.Role == Roles.Admin);
+
+        if (user == null)
+        {
+            TempData["Error"] = "Email not found. Please check the email address and try again.";
+            return RedirectToAction("AdminLogin");
+        }
+
+        // Generate a unique token for the password reset
+        user.token = Guid.NewGuid().ToString();
+        user.token_expiry = DateTime.Now.AddMinutes(5); // Token expires in 5 minutes
+        _db.SaveChanges(); 
+        SendPasswordResetEmail(user.Email, user.token);
+        TempData["Success"] = "If an account with that email exists, a password reset link has been sent.";
+        return RedirectToAction("AdminLogin");
+    }
+
+    private void SetAdminForgotPasswordViewData()
+    {
+        ViewData["Title"] = "Admin Forgot Password";
+        ViewData["FormAction"] = nameof(AdminForgotPassword);
+        ViewData["BackAction"] = nameof(AdminLogin);
+    }
+
     // ---------------------------------------------------------------- REGISTER (patients only)
 
     [HttpGet]
@@ -195,17 +245,18 @@ public class AccountController : Controller
                 Role = Roles.Patient,
                 Phone = NormalizePhone(model.Phone),
                 AccountStatus = ActiveStatus,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                email_verified = false
             };
 
+            var token = Guid.NewGuid().ToString(); // Generate a unique token for email verification
+            user.token = token;
+            user.token_expiry = DateTime.Now.AddMinutes(5); // Token expires in 5 mins
             _db.Users.Add(user);
             await _db.SaveChangesAsync();
-
-            await SignInUserAsync(user);
-            _logger.LogInformation("New patient account {UserId} registered.", user.UserId);
-
-            TempData["Success"] = $"Your account has been created. Welcome to HAMS, {user.FullName}.";
-            return RedirectToAction("Index", "Home");
+            SendEmailVerification(user.Email, token); // Send email verification
+            TempData["Success"] = "Your account has been created. Please check your email to verify your account before logging in.";
+            return RedirectToAction("Login", "Account");
         }
         catch (DbUpdateException ex)
         {
@@ -222,6 +273,38 @@ public class AccountController : Controller
                 "We could not create your account right now because the system is not connected to the database. Please try again later.");
             return View(model);
         }
+    }
+
+    [HttpGet]
+    public IActionResult VerifyEmail(string token)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            TempData["Error"] = "Invalid verification link.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        var user = _db.Users.FirstOrDefault(u => u.token == token);
+
+        if (user == null)
+        {
+            TempData["Error"] = "Invalid verification link.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        if (user.token_expiry < DateTime.Now)
+        {
+            TempData["Error"] = "Verification link has expired. Please request a new verification email.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        user.email_verified = true;
+        user.token = null; // Clear the token after successful verification
+        user.token_expiry = null; // Clear the token expiry after successful verification
+        _db.SaveChanges();
+
+        TempData["Success"] = "Your email has been successfully verified. You can now log in.";
+        return RedirectToAction("Login", "Account");
     }
 
     // ---------------------------------------------------------------- LOGOUT
@@ -246,15 +329,97 @@ public class AccountController : Controller
         return View();
     }
 
-    // FR-03 placeholder: password reset is built together with the email (MailKit) module.
+    // --------------------------------------------------------------- FORGOT PASSWORD & RESET
     [HttpGet]
     public IActionResult ForgotPassword()
     {
         ViewData["Title"] = "Reset password";
         ViewData["Message"] = "Enter your email to receive a password reset link.";
-        return View("~/Views/Shared/ComingSoon.cshtml");
+        return View(new ForgotPasswordViewModel());
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var email = NormalizeEmail(model.Email);
+        var user = _db.Users.FirstOrDefault(u => u.Email == email && u.Role != Roles.Admin && u.email_verified);
+
+        if (user == null)
+        {
+            TempData["Error"] = "If an account with that email exists, a password reset link has been sent.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        // Generate a unique token for the password reset
+        user.token = Guid.NewGuid().ToString();
+        user.token_expiry = DateTime.Now.AddMinutes(5); // Token expires in 5 minutes
+        _db.SaveChanges();
+
+        // Send the password reset email (implementation for MailKit would go here)
+        // Example: await _emailService.SendPasswordResetEmailAsync(user);
+        SendPasswordResetEmail(user.Email, user.token);
+        TempData["Success"] = "If an account with that email exists, a password reset link has been sent.";
+        return RedirectToAction("Index", "Home");
+    }
+
+    [HttpGet]
+    public IActionResult ResetPassword(string token)
+    {
+        if (string.IsNullOrEmpty(token))
+        {
+            TempData["Error"] = "Invalid password reset link.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        var user = _db.Users.FirstOrDefault(u => u.token == token && u.email_verified);
+
+        if (user == null || user.token_expiry < DateTime.Now)
+        {
+            TempData["Error"] = "Invalid or expired password reset link.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        ViewData["Title"] = "Reset password";
+        return View(new ResetPasswordViewModel { Token = token });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult ResetPassword(ResetPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+
+        }
+        var user = _db.Users.FirstOrDefault(u => u.token == model.Token && u.email_verified);
+
+        if (user == null || user.token_expiry < DateTime.Now)
+        {
+            TempData["Error"] = "Invalid or expired password reset link.";
+            return RedirectToAction("Index", "Home");
+        }
+
+        if (BCrypt.Net.BCrypt.HashPassword(model.ConfirmPassword) == user.PasswordHash)
+        {
+            ModelState.AddModelError(string.Empty, "The new password cannot be the same as the old password.");
+            return View(model);
+        }
+
+        // Update the user's password and clear the token
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(model.ConfirmPassword);
+        user.token = null;
+        user.token_expiry = null;
+        _db.SaveChanges();
+        TempData["Success"] = "Your password has been reset successfully.";
+        return RedirectToAction(user.Role == Roles.Admin ? nameof(AdminLogin) : nameof(Login));
+    }
     // ---------------------------------------------------------------- HELPERS
 
     private async Task SignInUserAsync(User user)
@@ -320,4 +485,30 @@ public class AccountController : Controller
     // "012-345 6789" -> "0123456789"
     private static string NormalizePhone(string phone) =>
         new string(phone.Where(c => char.IsDigit(c) || c == '+').ToArray());
+
+    // Send an email verification link to the user's email address for registration confirmation.
+    public void SendEmailVerification(string email, string token)
+    {
+        var link = Url.Action("VerifyEmail", "Account", new { token }, Request.Scheme);
+        var mail = new MailMessage();
+        mail.To.Add(new MailAddress(email));
+        mail.Subject = "HAMS Email Verification";
+        mail.Body = $"Please verify your email by clicking the following link: <b>{link}</b>";
+        mail.IsBodyHtml = true;
+
+        _mailService.SendEmail(mail);
+    }
+
+    // Send a password reset link to the user's email address.
+    public void SendPasswordResetEmail(string email, string token)
+    {
+        var link = Url.Action("ResetPassword", "Account", new { token }, Request.Scheme);
+        var mail = new MailMessage();
+        mail.To.Add(new MailAddress(email));
+        mail.Subject = "HAMS Password Reset";
+        mail.Body = $"Please reset your password by clicking the following link: <b>{link}</b>";
+        mail.IsBodyHtml = true;
+
+        _mailService.SendEmail(mail);
+    }
 }

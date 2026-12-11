@@ -159,7 +159,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .alert { border-radius: 10px; padding: .8rem 1rem; margin-bottom: 1.1rem; border: 1px solid; font-size: .95rem; }
 .alert ul { margin: 0; padding-left: 1.1rem; }
 .alert-error { background: #fdf0ef; border-color: #f1c4c0; color: #8f1d14; }
-.alert-success { background: var(--teal-soft); border-color: #b6dcd7; color: var(--teal-dark); }
+.alert-success { background: #0f766e; border-color: #0f766e; color: #ffffff; }
 .validation-summary-valid { display: none; }
 .flash-wrap { padding-top: 1.25rem; }
 .flash-wrap .alert { margin: 0; }

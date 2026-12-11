@@ -12,6 +12,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<IdGenerator>();
 
+// Email sender service
+builder.Services.AddScoped<EmailSender>();
+
 // Cookie login. Roles used by the system: Patient, Doctor, Admin
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

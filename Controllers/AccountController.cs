@@ -406,7 +406,7 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        if (BCrypt.Net.BCrypt.HashPassword(model.ConfirmPassword) == user.PasswordHash)
+        if (BCrypt.Net.BCrypt.Verify(model.ConfirmPassword, user.PasswordHash))
         {
             ModelState.AddModelError(string.Empty, "The new password cannot be the same as the old password.");
             return View(model);

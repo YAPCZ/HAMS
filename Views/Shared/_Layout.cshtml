@@ -55,7 +55,7 @@
             <div class="account">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <span class="who">@User.Identity.Name</span>
+                    <a class="@ActiveAction("Profile")" asp-controller="Account" asp-action="Profile">@User.Identity.Name</a>
                     <form asp-controller="Account" asp-action="Logout" method="post" class="inline">
                         <button type="submit" class="btn btn-outline btn-sm">Logout</button>
                     </form>

@@ -175,7 +175,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .btn:disabled { opacity: .7; cursor: progress; }
 .button-row { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
 
-/* ---------- login / register (screen design 4.2.1.1) ---------- */
+/* ---------- login / register ---------- */
 .auth-page { padding: 2.75rem 1.25rem 4rem; }
 .auth-card { width: 100%; max-width: 470px; margin-inline: auto; padding: 1.6rem 1.5rem 1.75rem; box-shadow: none; }
 .auth-card h1 { font-size: 1.55rem; font-weight: 800; margin-bottom: .6rem; }
@@ -193,3 +193,20 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     .auth-card { padding: 1.4rem 1.15rem 1.5rem; }
     .field { min-width: 100%; }
 }
+
+/* ---------- profile page ---------- */
+.profile-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--teal-soft); color: var(--teal-dark);
+            display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.15rem; }
+.profile-head h1 { margin: 0; }
+.profile-head .grow { flex: 1; }
+.badge { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 600;
+            background: var(--teal-soft); color: var(--teal-dark); }
+.profile-card { margin-bottom: 1.25rem; padding: 1.4rem 1.5rem 1.6rem; }
+.profile-card h2 { font-size: 1.15rem; font-weight: 800; margin-bottom: 1rem; }
+.field input[disabled] { background: var(--bg); color: var(--muted); cursor: not-allowed; }
+.with-badge { display: flex; align-items: center; gap: .6rem; }
+.with-badge input { flex: 1; }
+.field-hint { font-size: .85rem; color: var(--muted); }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.1rem; }
+.form-actions { display: flex; justify-content: flex-end; gap: .6rem; }

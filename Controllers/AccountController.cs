@@ -235,6 +235,13 @@ public class AccountController : Controller
                 return View(model);
             }
 
+            if (await _db.Users.AnyAsync(u => u.Phone == NormalizePhone(model.Phone) && u.Role != Roles.Admin))
+            {
+                ModelState.AddModelError(nameof(model.Phone),
+                    "An account with this phone number already exists. Please log in instead.");
+                return View(model);
+            }
+
             var user = new User
             {
                 // Doctors and admins are created by the administrator, so self-registration is always a Patient.
@@ -257,14 +264,6 @@ public class AccountController : Controller
             SendEmailVerification(user.Email, token); // Send email verification
             TempData["Success"] = "Your account has been created. Please check your email to verify your account before logging in.";
             return RedirectToAction("Login", "Account");
-        }
-        catch (DbUpdateException ex)
-        {
-            // Two people registering the same email at the same moment: the UNIQUE constraint on users.email stops the second one.
-            _logger.LogWarning(ex, "Registration could not be saved.");
-            ModelState.AddModelError(nameof(model.Email),
-                "An account with this email already exists. Please log in instead.");
-            return View(model);
         }
         catch (Exception ex)
         {
@@ -419,6 +418,128 @@ public class AccountController : Controller
         _db.SaveChanges();
         TempData["Success"] = "Your password has been reset successfully.";
         return RedirectToAction(user.Role == Roles.Admin ? nameof(AdminLogin) : nameof(Login));
+    }
+    // ---------------------------------------------------------------- PROFILE
+    [Authorize]
+    [HttpGet]
+    public IActionResult Profile()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return RedirectToAction("Login");
+        }
+
+        var user = _db.Users.AsNoTracking().FirstOrDefault(u => u.UserId == userId);
+
+        if (user == null)
+        {
+            return RedirectToAction("Login");
+        }
+
+        var model = new ProfileViewModel
+        {
+            FullName = user.FullName,
+            Phone = user.Phone,
+            Email = user.Email,
+            EmailVerified = user.email_verified,
+            Role = user.Role,
+            CreatedAt = user.CreatedAt,
+        };
+
+        if (user.Role == Roles.Doctor)
+        {
+            var doctor = _db.Doctors.AsNoTracking().Include(d => d.Specialization).FirstOrDefault(d => d.UserId == userId);
+            if (doctor != null)
+            {
+                model.Specialization = doctor?.Specialization?.SpecializationName;
+                model.LicenseNo = doctor?.LicenseNo;
+            }
+        }
+
+        ViewData["Title"] = "My profile";
+        return View(model);
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Profile(ProfileViewModel model)
+    {
+        foreach (var key in ModelState.Keys
+                    .Where(k => k != nameof(model.FullName) && k != nameof(model.Phone))
+                    .ToList())
+        {
+            ModelState.Remove(key);
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.UserId == userId);   // tracked, so we can save
+        if (user == null)
+            return RedirectToAction(nameof(Login));
+
+        if (!ModelState.IsValid)
+        {
+            model.Email = user.Email;
+            model.EmailVerified = user.email_verified;
+            model.Role = user.Role;
+            model.CreatedAt = user.CreatedAt;
+            // for doctors, also reload Specialization and LicenseNo as in the GET action
+            return View(model);
+        }
+
+        user.FullName = model.FullName.Trim();
+        user.Phone = model.Phone.Trim();
+        await _db.SaveChangesAsync();
+
+        await SignInUserAsync(user);
+
+        TempData["Success"] = "Profile updated.";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = "Please correct the errors in the form.";
+            return RedirectToAction("Profile");
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            return RedirectToAction("Login");
+        }
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+
+        if (user == null)
+        {
+            return RedirectToAction("Login");
+        }
+
+        if (!BCrypt.Net.BCrypt.Verify(model.CurrentPassword, user.PasswordHash))
+        {
+            TempData["Error"] = "The current password is incorrect.";
+            return RedirectToAction("Profile");
+        }
+
+        if (BCrypt.Net.BCrypt.Verify(model.NewPassword, user.PasswordHash))
+        {
+            TempData["Error"] = "The new password cannot be the same as the old password.";
+            return RedirectToAction("Profile");
+        }
+
+        // Update the user's password
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
+        await _db.SaveChangesAsync();
+
+        TempData["Success"] = "Your password has been changed successfully.";
+        return RedirectToAction("Profile");
     }
     // ---------------------------------------------------------------- HELPERS
 

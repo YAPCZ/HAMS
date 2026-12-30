@@ -258,7 +258,7 @@ public class AccountController : Controller
 
             var token = Guid.NewGuid().ToString(); // Generate a unique token for email verification
             user.token = token;
-            user.token_expiry = DateTime.Now.AddMinutes(5); // Token expires in 5 mins
+            user.token_expiry = DateTime.Now.AddHours(24); // Token expires in 24 hours
             _db.Users.Add(user);
             await _db.SaveChangesAsync();
             SendEmailVerification(user.Email, token); // Send email verification
@@ -294,7 +294,7 @@ public class AccountController : Controller
         if (user.token_expiry < DateTime.Now)
         {
             TempData["Error"] = "Verification link has expired. Please request a new verification email.";
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction(nameof(ResendVerification));
         }
 
         user.email_verified = true;
@@ -304,6 +304,35 @@ public class AccountController : Controller
 
         TempData["Success"] = "Your email has been successfully verified. You can now log in.";
         return RedirectToAction("Login", "Account");
+    }
+
+    [HttpGet]
+    public IActionResult ResendVerification() => View(new ForgotPasswordViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendVerification(ForgotPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var email = NormalizeEmail(model.Email);
+        var user = await _db.Users.FirstOrDefaultAsync(u =>
+            u.Email.ToLower() == email && u.Role != Roles.Admin && !u.email_verified);
+
+        if (user != null)
+        {
+            user.token = Guid.NewGuid().ToString();
+            user.token_expiry = DateTime.Now.AddHours(24);
+            await _db.SaveChangesAsync();
+            SendEmailVerification(user.Email, user.token);
+        }
+
+        // Same message either way, so nobody can check which emails are registered
+        TempData["Success"] = "If that account still needs verification, a new link has been sent.";
+        return RedirectToAction(nameof(Login));
     }
 
     // ---------------------------------------------------------------- LOGOUT
@@ -501,7 +530,7 @@ public class AccountController : Controller
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
+    public async Task<IActionResult> ChangePassword([Bind(Prefix = "Password")] ChangePasswordViewModel model)
     {
         if (!ModelState.IsValid)
         {
@@ -538,8 +567,9 @@ public class AccountController : Controller
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = "Your password has been changed successfully.";
-        return RedirectToAction("Profile");
+        TempData["Success"] = "Your password has been changed successfully. Please log in again.";
+        await Logout(); 
+        return RedirectToAction("Login");
     }
     // ---------------------------------------------------------------- HELPERS
 

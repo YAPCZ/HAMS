@@ -1,0 +1,23 @@
+@model ForgotPasswordViewModel
+@{
+    ViewData["Title"] = "Resend verification email";
+}
+
+<section class="auth-page">
+    <div class="card auth-card">
+        <h1>Resend verification</h1>
+        <p class="muted small">Enter your email to get a new verification link.</p>
+
+        <form asp-action="ResendVerification" method="post" class="form" novalidate>
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" autocomplete="email" autofocus />
+                <span asp-validation-for="Email" class="field-message"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Send link</button>
+        </form>
+
+        <a asp-action="ResendVerification" class="auth-link">Back to login</a>
+    </div>
+</section>

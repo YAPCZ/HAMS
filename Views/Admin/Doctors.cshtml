@@ -1,0 +1,116 @@
+@model DoctorsPageViewModel
+@{
+    ViewData["Title"] = "Manage Doctors";
+}
+
+<style>
+    .doctor-layout { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 1rem; align-items: start; }
+    .search-row { display: flex; gap: .6rem; align-items: flex-end; margin-bottom: 1rem; }
+    .table-wrap { overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .table th { text-align: left; font-size: .75rem; text-transform: uppercase; color: var(--muted); }
+    .table th, .table td { padding: .7rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .actions { display: flex; flex-direction: column; gap: .4rem; }
+    .actions .btn { width: 100%; }
+    .btn-danger { background: transparent; color: #8f1d14; border-color: #8f1d14; }
+    .btn-danger:hover { background: #fdf0ef; }
+    .badge-off { background: #fdf0ef; color: #8f1d14; }
+    @@media (max-width: 900px) { .doctor-layout { grid-template-columns: 1fr; } }
+</style>
+
+<section class="page-pad">
+    <div class="container doctor-layout">
+
+        <div class="card">
+        <form asp-action="Doctors" asp-route-id="" method="get" class="search-row">
+            <div class="field grow">
+                <label for="q">Search doctor</label>
+                <input id="q" name="q" value="@Model.Search" placeholder="Name, specialization or license" />
+            </div>
+            <button type="submit" class="btn btn-primary">Search</button>
+        </form>
+
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr><th>ID</th><th>Name</th><th>Specialization</th><th>License</th><th>Status</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Doctors.Count == 0)
+                        {
+                            <tr><td colspan="6" class="muted">No doctors found.</td></tr>
+                        }
+                        @foreach (var d in Model.Doctors)
+                        {
+                            var active = d.User!.AccountStatus == "Active";
+                            <tr>
+                                <td>@d.DoctorId</td>
+                                <td>@d.User.FullName</td>
+                                <td>@d.Specialization?.SpecializationName</td>
+                                <td>@d.LicenseNo</td>
+                                <td><span class="badge @(active ? "" : "badge-off")">@d.User.AccountStatus</span></td>
+                                <td>
+                                    <div class="actions">
+                                        <a asp-action="Doctors" asp-route-id="@d.DoctorId" class="btn btn-outline btn-sm">Edit</a>
+                                        @if (active)
+                                        {
+                                            <form asp-action="DeleteDoctor" asp-route-id="@d.DoctorId" method="post" class="inline"
+                                                  onsubmit="return confirm('Delete this doctor?')">
+                                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="ActivateDoctor" asp-route-id="@d.DoctorId" method="post" class="inline">
+                                                <button type="submit" class="btn btn-outline btn-sm">Activate</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" id="doctor-form">
+            <h2>Add / edit doctor</h2>
+
+            <form asp-action="SaveDoctor" asp-route-id="" method="post" class="form" novalidate>
+                <input type="hidden" asp-for="Form.DoctorId" />
+
+                <div class="field">
+                    <label asp-for="Form.FullName"></label>
+                    <input asp-for="Form.FullName" />
+                    <span asp-validation-for="Form.FullName" class="field-message"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.Email"></label>
+                    <input asp-for="Form.Email" />
+                    <span asp-validation-for="Form.Email" class="field-message"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.Phone"></label>
+                    <input asp-for="Form.Phone" type="tel" />
+                    <span asp-validation-for="Form.Phone" class="field-message"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.SpecializationId"></label>
+                    <select asp-for="Form.SpecializationId"
+                            asp-items="@(new SelectList(Model.Specializations, "SpecializationId", "SpecializationName"))">
+                        <option value="">Choose...</option>
+                    </select>
+                    <span asp-validation-for="Form.SpecializationId" class="field-message"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.LicenseNo"></label>
+                    <input asp-for="Form.LicenseNo" />
+                    <span asp-validation-for="Form.LicenseNo" class="field-message"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block">Save doctor</button>
+            </form>
+        </div>
+    </div>
+</section>

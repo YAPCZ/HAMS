@@ -75,6 +75,8 @@ a { color: var(--teal); }
 .btn-primary:hover { background: var(--teal-dark); }
 .btn-outline { background: transparent; color: var(--teal); border-color: var(--teal); }
 .btn-outline:hover { background: var(--teal-soft); }
+.btn-outline-danger { background: transparent; color: red; border-color: red; }
+.btn-outline-danger:hover { background: #E5A3A3; }
 .btn-light { background: #fff; color: var(--teal-dark); }
 .btn-light:hover { background: var(--teal-soft); }
 .btn-ghost { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .7); }

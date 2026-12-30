@@ -28,4 +28,9 @@ public class IdGenerator
 
     public Task<string> NextNotificationIdAsync() =>
         _db.Database.SqlQuery<string>($"SELECT public.new_notification_id() AS \"Value\"").FirstAsync();
+
+    internal string GenerateSpecializationId()
+    {
+        throw new NotImplementedException();
+    }
 }
